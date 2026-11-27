@@ -19,9 +19,7 @@
 
     try {
       const data = await api('/auth/login', 'POST', { email, password });
-      console.log('LOGIN OK', data);
       setAuth(data.user, data.token);
-      console.log('AVANT GOTO');
       goto('/');
     } catch (e) {
       error = e.message;

@@ -1,6 +1,7 @@
 ### Variables
 @baseUrl = http://localhost:3000
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjozLCJpYXQiOjE3OTQ0OTMxOTAsImV4cCI6MTc5NDU3OTU5MH0.8J_iNcX0xIzGEzPkx5qrBCP6v5tyMYHoZUEYX-qWshQ
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjozLCJpYXQiOjE3OTQ3MzY3MzcsImV4cCI6MTc5NDgyMzEzN30.ULXEvXY0F97VUuCFK_TPWZ5O6nWtBBJSI2JX81CHsxU
+@token3 = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJpYXQiOjE3OTQ3NjIyNjgsImV4cCI6MTc5NDg0ODY2OH0.p2AHSGo8DS79LEEqYA6-Mb3I6pe7R_4BjmiKozak4BE
 @conversationId = 2
 
 ### POST register
@@ -8,10 +9,10 @@ POST http://localhost:3000/auth/register HTTP/1.1
 Content-Type: application/json
 
 {
-    "firstName": "Marie",
-    "lastName": "Curie",
-    "email": "marie.test@example.com",
-    "password": "Test12345",
+    "firstName": "nari",
+    "lastName": "nari",
+    "email": "nari@example.com",
+    "password": "Test0000",
     "postalCode": "69001"
 }
 
@@ -47,11 +48,49 @@ Content-Disposition: form-data; name="listingId"
 1
 ------WebKitFormBoundary7MA4YWxkTrZu0gW--
 
+
+*************  listings ************* 
 ### GET My listings
 GET http://localhost:3000/api/v1/annonces/mes-annonces HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer {{token}}
 
+### Créer une annonce
+POST http://localhost:3000/api/v1/annonces
+Authorization: Bearer {{token3}}
+Content-Type: application/json
+
+{
+  "title": "Vélo de ville",
+  "description": "Vélo en bon état, utilisé régulièrement.",
+  "price": 85,
+  "categoryId": 1
+}
+
+### Update listing
+PATCH http://localhost:3000/api/v1/annonces/10 HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer {{token3}}
+
+{
+    "price": 25
+}
+
+### Update listing
+PATCH http://localhost:3000/api/v1/annonces/10 HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer {{token3}}
+
+{
+    "price": 25
+}
+
+### Delete listing
+DELETE http://localhost:3000/api/v1/annonces/10
+Authorization: Bearer {{token3}}
+
+
+*************  Messagerie ************* 
 ### Lire les messages sans token
 GET {{baseUrl}}/api/v1/conversations/{{conversationId}}/messages HTTP/1.1
 

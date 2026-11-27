@@ -1,5 +1,8 @@
 
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { createListing, uploadListingPhoto } from "../api/listings";
+import { getCategories } from "../api/categories"
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -7,6 +10,80 @@ import Footer from '../components/Footer';
 import './CreateListingPage.css';
 
 function CreateListingPage() {
+    const navigate = useNavigate();
+
+    const {
+        mutate,
+        isPending: isPendingCreate,
+        isError: isErrorCreate,
+        error: errorCreate
+    } = useMutation({
+        mutationFn: async ({ listingData, photos }) => {
+            // 1. Créer l'annonce
+            const result = await createListing(listingData);
+
+            // 2. Récupérer son identifiant
+            const listingId = result.data?.id ?? result.id;
+
+            if (!listingId) {
+                throw new Error("Identifiant de l'annonce introuvable");
+            }
+
+            // 3. Envoyer les photos une par une
+            for (const photo of photos) {
+                await uploadListingPhoto(listingId, photo);
+            }
+
+            return result;
+        },
+
+        onSuccess: () => {
+            navigate("/annonces");
+        },
+    });
+
+    const { data, isPending, isError, error } = useQuery({
+        queryKey: ['categories'],
+        queryFn: getCategories,
+    });
+
+    if (isPending) {
+        return <p>Chargement des catégories...</p>;
+    }
+
+    if (isError) {
+        return <p>{error.message}</p>;
+    }
+
+    const categoryId = data.find((categorie) => {
+        if (data.name === categorie.name) return
+        categorie.id
+    });
+
+    console.log(categoryId);
+
+    function handleSubmit(event) {
+        event.preventDefault();
+
+        const formData = new FormData(event.currentTarget);
+
+        const listingData = {
+            title: formData.get("title").trim(),
+            price: formData.get("price").trim(),
+            description: formData.get("description").trim(),
+            categoryId: Number(formData.get("categoryId")),
+        };
+
+        const photos = Array.from(formData.getAll("photos"))
+            .filter((file) => file instanceof File && file.size > 0);
+
+        if (photos.length > 6) {
+            alert("Vous pouvez ajouter au maximum 6 photos.");
+            return;
+        }
+
+        mutate({ listingData, photos });
+    }
     return (
         <>
             <Header />
@@ -34,7 +111,7 @@ function CreateListingPage() {
 
                         {/* Formulaire */}
                         <section className="create-form-column">
-                            <form className="create-listing-form">
+                            <form className="create-listing-form" onSubmit={handleSubmit}>
 
                                 {/* Photos */}
                                 <div className="create-photos-section">
@@ -121,14 +198,12 @@ function CreateListingPage() {
                                         <option value="" disabled>
                                             Choisir une catégorie
                                         </option>
-                                        <option value="meubles">Meubles</option>
-                                        <option value="velos">Vélos</option>
-                                        <option value="vetements">Vêtements</option>
-                                        <option value="electromenager">
-                                            Électroménager
-                                        </option>
-                                        <option value="livres">Livres</option>
-                                        <option value="jouets">Jouets</option>
+
+                                        {data?.map((categorie) => (
+                                            <option key={categorie.id} value={categorie.id}>
+                                                {categorie.name}
+                                            </option>
+                                        ))}
                                     </select>
                                 </div>
 
@@ -176,13 +251,20 @@ function CreateListingPage() {
                                     </span>
                                 </div>
 
+                                {isErrorCreate && (
+                                    <p role="alert">
+                                        {errorCreate.message}
+                                    </p>
+                                )}
+
                                 {/* Actions */}
                                 <div className="create-form-actions">
                                     <button
                                         type="submit"
                                         className="create-publish-button"
+                                        disabled={isPendingCreate}
                                     >
-                                        Publier l'annonce
+                                        {isPendingCreate ? "Publication en cours..." : "Publier l'annonce"}
                                     </button>
 
                                     <button
@@ -195,7 +277,7 @@ function CreateListingPage() {
                             </form>
                         </section>
 
-                        {/* Aperçu de l'annonce */}
+                        {/* Aperçu de l'annonce 
                         <aside className="create-preview-column">
                             <div className="create-preview-heading">
                                 <h2>Aperçu de l'annonce</h2>
@@ -226,7 +308,7 @@ function CreateListingPage() {
                                     </p>
                                 </div>
                             </article>
-                        </aside>
+                        </aside>*/}
                     </div>
                 </div>
             </main>

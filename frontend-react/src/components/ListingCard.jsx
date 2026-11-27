@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-function ListingCard({ id, title, price, city, imageUrl }) {
+function ListingCard({ id, title, price, city, imageUrl, user }) {
     const [isFavorite, setIsFavorite] = useState(false);
 
     const formattedPrice = new Intl.NumberFormat('fr-FR', {
@@ -20,6 +20,7 @@ function ListingCard({ id, title, price, city, imageUrl }) {
             <Link to={`/annonces/${id}`}><h2>{title}</h2> </Link>
             <p>{formattedPrice}</p>
             <p>{city}</p>
+            <p>{user}</p>
         </article>
     );
 }

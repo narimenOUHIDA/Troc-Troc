@@ -6,8 +6,9 @@ const hash = await argon2.hash(newPassword);
 
 console.log(hash);
 
-//narimen@oclock.com
-//1234
 
-//alice@example.com
-//0000
+// 3 | Narimen   | ouhida       | narimen@oclock.com 
+// mot de pase : 1234
+
+// 1 | Dupont    | Alice        | alice@example.com 
+// mot de passe : 0000

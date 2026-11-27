@@ -418,3 +418,14 @@
         text-align: center;
     }
 }
+
+.edit-error {
+    color: #dc2626;
+    font-size: 14px;
+    margin-bottom: 16px;
+}
+
+.create-publish-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

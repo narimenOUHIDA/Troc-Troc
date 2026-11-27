@@ -11,6 +11,7 @@ import CreateListingPage from './pages/CreateListingPage';
 import ProfilePage from './pages/ProfilePage';
 import MessagesPage from './pages/MessagesPage';
 import ProtectedRoute from "./components/ProtectedRoute";
+import EditListingPage from "./pages/EditListingPage";
 
 function App() {
 
@@ -26,6 +27,10 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route path="/mon-compte" element={<ProfilePage />} />
         <Route path="/messagerie/:id" element={<MessagesPage />} />
+        <Route
+          path="/annonces/:id/modifier"
+          element={<EditListingPage />}
+        />
       </Route>
     </Routes>
   );

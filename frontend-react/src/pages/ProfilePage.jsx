@@ -78,8 +78,6 @@ function ProfilePage() {
 
     if (isError) return <p>Erreur : {error.message}</p>;
 
-    console.log("dat of user", data)
-
     const { firstName, lastName, registrationDate } = data
 
     const memberSince = new Date(registrationDate).toLocaleDateString("fr-FR", {

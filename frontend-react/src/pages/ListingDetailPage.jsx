@@ -1,13 +1,13 @@
 import { useParams } from 'react-router-dom';
 import { Link } from "react-router-dom";
 import { useState } from 'react';
-import { getListingById } from '../api/listings';
-import { useQuery } from '@tanstack/react-query';
 import { getImageUrl } from '../utils/getImageUrl';
 import { getInitials } from '../utils/getInitials';
-import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { createConversation } from "../api/conversations";
+import { useAuth } from "../contexts/AuthContext";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getListingById, deleteListing } from "../api/listings";
 
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -18,10 +18,36 @@ function ListingDetailPage() {
 
     const [isFavorite, setIsFavorite] = useState(false);
     const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
+    const navigate = useNavigate();
+
+    const queryClient = useQueryClient();
+
+    const {
+        mutate: removeListing,
+        isPending: isDeleting,
+        isError: isDeleteError,
+        error: deleteError,
+    } = useMutation({
+        mutationFn: deleteListing,
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["listings"] });
+            navigate("/annonces");
+        },
+    });
+
+    const handleDelete = () => {
+        const confirmed = window.confirm(
+            "Voulez-vous vraiment supprimer cette annonce ?"
+        );
+
+        if (confirmed) {
+            removeListing(id);
+        }
+    };
+
+    const { user: currentUser, isPending: isPendingAuth } = useAuth();
 
     const { id } = useParams();
-
-    const navigate = useNavigate();
 
     const { mutate, isPending } = useMutation({
         mutationFn: createConversation,
@@ -48,11 +74,13 @@ function ListingDetailPage() {
         return <p>Annonce introuvable</p>;
     }
 
+    const isOwner =
+        !isPendingAuth &&
+        currentUser != null &&
+        String(currentUser.id) === String(listing.user.id);
+
 
     const { category, photos, title, description, price, user, status, publicationDate } = listing;
-
-
-
     const date = new Date(publicationDate).toLocaleDateString('fr-FR')
 
     return (
@@ -145,6 +173,32 @@ function ListingDetailPage() {
                     </section>
 
                     <aside className="detail-sidebar">
+                        {isOwner && (
+                            <div className="owner-actions">
+                                <button
+                                    type="button"
+                                    className="edit-listing-button"
+                                    onClick={() => navigate(`/annonces/${id}/modifier`)}
+                                >
+                                    Modifier l'annonce
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="delete-listing-button"
+                                    onClick={handleDelete}
+                                    disabled={isDeleting}
+                                >
+                                    {isDeleting ? "Suppression..." : "Supprimer l'annonce"}
+                                </button>
+
+                                {isDeleteError && (
+                                    <p role="alert" className="delete-error">
+                                        {deleteError.message}
+                                    </p>
+                                )}
+                            </div>
+                        )}
                         <div className="seller-card">
                             <div className="seller-profile">
                                 <div className="seller-avatar">
@@ -159,26 +213,26 @@ function ListingDetailPage() {
 
                             <p className="seller-location">{user.PostalCode.city}</p>
                         </div>
+                        {!isOwner && (
+                            <div className="seller-actions">
+                                <button
+                                    type="button"
+                                    className="contact-button"
+                                    disabled={isPending}
+                                    onClick={() => mutate(listing.id)}
+                                >
+                                    {isPending ? "Chargement..." : "Contacter le vendeur"}
+                                </button>
 
-                        <div className="seller-actions">
-                            <button
-                                type="button"
-                                className="contact-button"
-                                disabled={isPending}
-                                onClick={() => mutate(listing.id)}
-                            >
-                                {isPending ? "Chargement..." : "Contacter le vendeur"}
-                            </button>
+                                <button type="button" className="email-button">
+                                    Envoyer un e-mail
+                                </button>
 
-                            <button type="button" className="email-button">
-                                Envoyer un e-mail
-                            </button>
-
-                            <p className="contact-hint">
-                                Vous pourrez contacter le vendeur depuis cette page.
-                            </p>
-                        </div>
-
+                                <p className="contact-hint">
+                                    Vous pourrez contacter le vendeur depuis cette page.
+                                </p>
+                            </div>
+                        )}
                         <div className="safety-card">
                             <h3>⚠ Conseils de sécurité</h3>
                             <p>

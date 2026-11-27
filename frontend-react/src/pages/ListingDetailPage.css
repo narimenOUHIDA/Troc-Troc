@@ -387,3 +387,58 @@
 .detail-thumbnails .thumbnail.active {
     border-color: #2563eb;
 }
+
+.owner-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.edit-listing-button,
+.delete-listing-button {
+    width: 100%;
+    padding: 14px 18px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.edit-listing-button {
+    background: #ffffff;
+    color: #2563eb;
+    border: 1px solid #2563eb;
+}
+
+.edit-listing-button:hover {
+    background: #eff6ff;
+}
+
+.delete-listing-button {
+    background: #ffffff;
+    color: #dc2626;
+    border: 1px solid #dc2626;
+}
+
+.delete-listing-button:hover {
+    background: #fef2f2;
+}
+
+.edit-listing-button:focus-visible,
+.delete-listing-button:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 3px;
+}
+
+.delete-listing-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.delete-error {
+    color: #dc2626;
+    font-size: 14px;
+    margin-top: 8px;
+}

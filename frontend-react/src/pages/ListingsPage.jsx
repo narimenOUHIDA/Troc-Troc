@@ -16,10 +16,26 @@ import './ListingsPage.css';
 function ListingsPage() {
     const [searchParams, setSearchParams] = useSearchParams();
     const [query, setQuery] = useState(searchParams.get('q') || '');
+    const [postalCode, setPostalCode] = useState(
+        searchParams.get('postalCode') || '69001'
+    );
+
+    const activePostalCode = searchParams.get('postalCode') || '69001';
+    const activeSearch = searchParams.get('q') || '';
+    const activeCategoryId = searchParams.get('categoryId') || '';
 
     const { data, isPending, isError, error } = useQuery({
-        queryKey: ['listings'],
-        queryFn: getListings,
+        queryKey: [
+            'listings',
+            activePostalCode,
+            activeSearch,
+            activeCategoryId,
+        ],
+        queryFn: () => getListings({
+            postalCode: activePostalCode,
+            search: activeSearch,
+            categoryId: activeCategoryId,
+        }),
     });
 
     const { data: categories, isPending: isPendingCat, isError: isErrorCat, error: errorCat } = useQuery({
@@ -27,14 +43,40 @@ function ListingsPage() {
         queryFn: getCategories,
     });
 
-    const filteredListings = data?.filter((listing) =>
-        listing.title.toLowerCase().includes(query.toLowerCase())
-    );
-
     function handleSearch() {
-        setSearchParams(query ? { q: query } : {});
+        setSearchParams((previous) => {
+            const next = new URLSearchParams(previous);
+
+            if (query.trim()) {
+                next.set('q', query.trim());
+            } else {
+                next.delete('q');
+            }
+
+            return next;
+        });
     }
 
+    function handleFilter() {
+        if (!/^\d{5}$/.test(postalCode)) {
+            alert("Veuillez saisir un code postal à 5 chiffres.");
+            return;
+        }
+
+        setSearchParams((previous) => {
+            const next = new URLSearchParams(previous);
+
+            next.set('postalCode', postalCode);
+
+            return next;
+        });
+    }
+
+    function handleResetFilters() {
+        setPostalCode('69001');
+        setQuery('');
+        setSearchParams({});
+    }
     return (
         <>
             <Header />
@@ -46,11 +88,23 @@ function ListingsPage() {
                     <div className="listings-heading">
                         <h1>Toutes les annonces</h1>
 
-                        <p className="listings-location">
+                        <div className="listings-location">
                             <span>⌖</span>
-                            Annonces autour de Lyon (69001)
-                            <button type="button">Modifier</button>
-                        </p>
+
+                            <label htmlFor="postal-code">
+                                Code postal :
+                            </label>
+
+                            <input
+                                id="postal-code"
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={5}
+                                value={postalCode}
+                                onChange={(e) => setPostalCode(e.target.value)}
+                                placeholder="69001"
+                            />
+                        </div>
                     </div>
 
                     {/* Recherche et tri */}
@@ -78,10 +132,20 @@ function ListingsPage() {
 
                     {/* Filtres actifs : affichage provisoire */}
                     <div className="active-filters">
-                        <span className="filter-chip">Meubles ×</span>
-                        <span className="filter-chip">Prix : 0–200 € ×</span>
+                        {activeCategoryId && (
+                            <span className="filter-chip">
+                                {categories?.find(
+                                    (category) =>
+                                        String(category.id) === activeCategoryId
+                                )?.name || 'Catégorie sélectionnée'}
+                            </span>
+                        )}
 
-                        <button type="button" className="reset-filters">
+                        <button
+                            type="button"
+                            className="reset-filters"
+                            onClick={handleResetFilters}
+                        >
                             Réinitialiser les filtres
                         </button>
                     </div>
@@ -97,7 +161,27 @@ function ListingsPage() {
                                 <h3>Catégories</h3>
                                 {categories?.map((category) =>
                                     <label key={category.id} className="filter-option">
-                                        <input type="checkbox" />
+                                        <input
+                                            type="checkbox"
+                                            checked={activeCategoryId === String(category.id)}
+                                            onChange={() => {
+                                                const categoryId = String(category.id);
+
+                                                setSearchParams((previous) => {
+                                                    const next = new URLSearchParams(previous);
+
+                                                    if (next.get('categoryId') === categoryId) {
+                                                        // Catégorie décochée : supprimer le filtre
+                                                        next.delete('categoryId');
+                                                    } else {
+                                                        // Catégorie cochée : appliquer le filtre
+                                                        next.set('categoryId', categoryId);
+                                                    }
+
+                                                    return next;
+                                                });
+                                            }}
+                                        />
                                         <span>{category.name}</span>
                                     </label>
                                 )}
@@ -120,28 +204,11 @@ function ListingsPage() {
                                     />
                                 </div>
                             </div>
-
-                            <div className="filter-section">
-                                <h3>Distance</h3>
-
-                                <input
-                                    className="distance-range"
-                                    type="range"
-                                    min="0"
-                                    max="50"
-                                    defaultValue="50"
-                                />
-
-                                <p className="distance-label">
-                                    Rayon fixe : 50 km
-                                </p>
-
-                                <p className="filter-help">
-                                    Basé sur votre code postal.
-                                </p>
-                            </div>
-
+                            <p className="distance-label">
+                                Rayon fixe : 50 km
+                            </p>
                             <button
+                                onClick={handleFilter}
                                 type="button"
                                 className="apply-filters"
                             >
@@ -155,18 +222,19 @@ function ListingsPage() {
                             aria-label="Résultats des annonces"
                         >
                             <div className="listings-grid">
-                                {filteredListings?.map((listing) => (
+                                {data?.map((listing) => (
                                     <ListingCard
                                         key={listing.id}
                                         id={listing.id}
                                         imageUrl={getImageUrl(listing.photos?.[0]?.url)}
                                         title={listing.title}
                                         price={listing.price}
+                                        user={listing.user.firstName}
                                     />
                                 ))}
                             </div>
 
-                            {filteredListings?.length === 0 && (
+                            {data?.length === 0 && (
                                 <p className="listings-empty">
                                     Aucune annonce trouvée.
                                 </p>

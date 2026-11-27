@@ -87,39 +87,6 @@ export async function getListings(req, res) {
   return res.status(StatusCodes.OK).json({ data: listings });
 }
 
-export async function findAllListings(req, res) {
-  try {
-    const listings = await Listing.findAll({
-      where,
-      include: [
-        { model: Category, as: "category" },
-        { model: Status, as: "status" },
-        { model: Photo, as: "photos" },
-        {
-          model: User,
-          as: "user",
-          attributes: ["id", "firstName", "lastName"],
-          where: Object.keys(userWhere).length ? userWhere : undefined,
-          include: [{ model: PostalCode, as: "PostalCode" }],
-        },
-      ],
-      order: [["publicationDate", "DESC"]],
-    });
-
-    if (!listings) {
-      throw new HttpError("Listings not found", 404);
-    }
-
-    return res.status(200).json({
-      data: listings,
-    });
-  }
-  catch (error) {
-    console.error(error);
-    throw new HttpError("failed to fetch list oflistings", 500)
-  }
-}
-
 export async function getListingById(req, res) {
   try {
     const listing = await Listing.findOne({
@@ -197,15 +164,6 @@ export async function createListing(req, res, next) {
       throw new HttpError("Statut disponible introuvable", 500)
     }
 
-    console.log("Données avant création :", {
-      title,
-      description,
-      price,
-      categoryId,
-      statusId: status.id,
-      userId
-    });
-
     // Création de l'annonce
     const newListing = await Listing.create({
       title,
@@ -224,7 +182,12 @@ export async function createListing(req, res, next) {
 
   } catch (error) {
     console.error("ERREUR Listing.create :", error);
-    throw new HttpError("Failed to create listing", 400);
+
+    if (error instanceof HttpError) {
+      throw error;
+    }
+
+    throw new HttpError("Failed to create listing", 500);
   }
 }
 
@@ -324,13 +287,14 @@ export async function deleteListing(req, res, next) {
       });
     }
 
-    // Vérification propriétaire
+    // Vérification du propriétaire
     if (Number(listing.userId) !== Number(req.user.id)) {
       return res.status(403).json({
         message: 'Vous ne pouvez pas supprimer cette annonce',
       });
     }
 
+    // Suppression logique
     await listing.update({
       deletionDate: new Date(),
     });

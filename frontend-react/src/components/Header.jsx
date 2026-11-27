@@ -2,7 +2,9 @@
 import { Link, NavLink } from 'react-router-dom';
 import { UserRound } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { useState } from "react"
+import { useState } from "react";
+import { getInitials } from '../utils/getInitials';
+
 import './Header.css';
 
 function Header() {
@@ -42,7 +44,7 @@ function Header() {
                                 onClick={() => setIsMenuOpen(!isMenuOpen)}
                             >
                                 <span className="header-account-icon">
-                                    <UserRound size={20} strokeWidth={1.8} />
+                                    {getInitials(user.lastName, user.firstName)}
                                 </span>
                             </button>
 
